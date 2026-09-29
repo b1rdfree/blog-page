@@ -44,7 +44,8 @@ function buildComment({ run, jobs, logDir }) {
   const results = checks.map((check) => ({
     ...check, conclusion: steps.find((step) => step.name === check.step)?.conclusion ?? 'skipped',
   }));
-  const passed = run.conclusion === 'success' && results.every((check) => check.conclusion === 'success');
+  // 同工作流的评论任务开始时 run 尚未完成，以已经结束的检查任务为准。
+  const passed = job?.conclusion === 'success' && results.every((check) => check.conclusion === 'success');
   const lines = [
     marker,
     passed ? '## ✅ PR 检查成功' : '## ❌ PR 检查未通过',
@@ -74,9 +75,14 @@ function buildComment({ run, jobs, logDir }) {
 }
 
 async function postComment({ github, context, core, logDir }) {
-  const run = context.payload.workflow_run;
-  if (run.event !== 'pull_request') return;
   const repo = context.repo;
+  let run = context.payload.workflow_run;
+  const eventPr = context.payload.pull_request;
+  if (!run && context.eventName === 'pull_request' && eventPr) {
+    ({ data: run } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: context.runId }));
+    run = { ...run, head_sha: eventPr.head.sha, pull_requests: [{ number: eventPr.number }] };
+  }
+  if (!run || run.event !== 'pull_request') return;
   const fullName = `${repo.owner}/${repo.repo}`;
   // PR 编号来自 GitHub 事件/API，而不是 PR 可修改的日志产物。
   let numbers = (run.pull_requests ?? []).map((pr) => pr.number);
@@ -97,6 +103,7 @@ async function postComment({ github, context, core, logDir }) {
     ...repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100,
   });
   const { marker, body } = buildComment({ run, jobs, logDir });
+  await core.summary?.addRaw(body).write();
   for (const number of new Set(numbers)) {
     const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
     if (pr.base.repo.full_name !== fullName) continue;
@@ -106,7 +113,9 @@ async function postComment({ github, context, core, logDir }) {
     const previous = comments.find((comment) => comment.user?.login === 'github-actions[bot]'
       && comment.body?.startsWith(marker));
     if (previous) {
-      await github.rest.issues.updateComment({ ...repo, comment_id: previous.id, body });
+      if (previous.body !== body) {
+        await github.rest.issues.updateComment({ ...repo, comment_id: previous.id, body });
+      }
     } else {
       await github.rest.issues.createComment({ ...repo, issue_number: number, body });
     }

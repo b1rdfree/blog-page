@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
-# PR 代码只持有只读令牌；评论由独立的受信任工作流发布。
+# 测试任务只有只读令牌；写评论权限仅授予独立的同仓库评论任务。
 permissions:
   contents: read
 
@@ -63,3 +63,39 @@ jobs:
           path: ${{ runner.temp }}/pr-check-logs/*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  comment:
+    name: PR result comment
+    needs: checks
+    # fork / Dependabot 的 PR 令牌只读，交给 workflow_run 评论工作流。
+    if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    concurrency:
+      group: pr-check-comment-${{ github.run_id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Download check logs
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-check-logs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr-check-logs
+
+      - name: Comment on PR
+        uses: actions/github-script@v7
+        env:
+          LOG_DIR: ${{ runner.temp }}/pr-check-logs
+        with:
+          script: |
+            const { postComment } = require('./.github/scripts/pr-check-comment.cjs');
+            await postComment({ github, context, core, logDir: process.env.LOG_DIR });

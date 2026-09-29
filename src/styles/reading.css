@@ -112,6 +112,69 @@
   white-space: nowrap;
 }
 
+/* ---------- 列表一级分组（可折叠） ---------- */
+.doc-group {
+  margin-top: 4px;
+}
+
+.doc-group:first-child {
+  margin-top: 0;
+}
+
+.doc-group-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.doc-group-hd:hover {
+  background: rgba(167, 139, 250, 0.14);
+}
+
+.doc-group-hd:focus-visible {
+  outline: 2px solid rgba(180, 155, 255, 0.6);
+  outline-offset: -2px;
+}
+
+.doc-group-caret {
+  color: var(--ink-faint);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.doc-group-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-group-count {
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* 组内文章整体缩进，左侧一条竖线表示层级 */
+.doc-group-body {
+  margin: 2px 0 4px 16px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
 .doc-list-empty {
   padding: 16px;
   color: var(--ink-soft);

@@ -12,7 +12,9 @@ const run = {
 };
 const names = ['Install dependencies', 'TypeScript', 'ESLint', 'Tests', 'CI reporter tests'];
 const jobsWith = (overrides = {}) => [{
-  name: 'Quality checks', steps: names.map((name) => ({ name, conclusion: overrides[name] ?? 'success' })),
+  name: 'Quality checks',
+  conclusion: Object.values(overrides).some((value) => value !== 'success') ? 'failure' : 'success',
+  steps: names.map((name) => ({ name, conclusion: overrides[name] ?? 'success' })),
 }];
 function tempLogs(t, logs = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr-comment-test-'));
@@ -68,10 +70,10 @@ test('日志按纯文本转义，去除 ANSI，限制长度并拒绝符号链接
   assert.match(buildComment(args).body, /未产生可用摘要/);
 });
 
-function mockApi({ workflowRun = run, comments = [], associated = [] } = {}) {
+function mockApi({ workflowRun = run, comments = [], associated = [], jobs = jobsWith() } = {}) {
   const calls = [];
   const rest = {
-    actions: { listJobsForWorkflowRunAttempt: 'jobs' },
+    actions: { listJobsForWorkflowRunAttempt: 'jobs', getWorkflowRun: async () => ({ data: workflowRun }) },
     repos: { listPullRequestsAssociatedWithCommit: 'associated' },
     pulls: { get: async (args) => { calls.push(['pr', args]); return { data: { base: { repo: { full_name: 'owner/repo' } } } }; } },
     issues: {
@@ -84,7 +86,7 @@ function mockApi({ workflowRun = run, comments = [], associated = [] } = {}) {
     calls,
     github: { rest, paginate: async (endpoint, args) => {
       calls.push([endpoint, args]);
-      return { jobs: jobsWith(), comments, associated }[endpoint];
+      return { jobs, comments, associated }[endpoint];
     } },
     context: { repo: { owner: 'owner', repo: 'repo' }, payload: { workflow_run: workflowRun } },
     core: { setFailed: (message) => calls.push(['failed', message]) },
@@ -100,7 +102,7 @@ test('发布成功评论，同一执行的重复通知只更新机器人自己�
   assert.match(created.body, /PR 检查成功/);
   const repeated = mockApi({ comments: [
     { id: 9, user: { login: 'contributor' }, body: created.body },
-    { id: 10, user: { login: 'github-actions[bot]' }, body: created.body },
+    { id: 10, user: { login: 'github-actions[bot]' }, body: created.body + '\n旧摘要' },
   ] });
   await postComment(repeated);
   assert.equal(repeated.calls.find(([kind]) => kind === 'update')[1].comment_id, 10);
@@ -132,4 +134,44 @@ test('无法关联 PR 时明确失败；非 PR 运行不评论', async () => {
   const push = mockApi({ workflowRun: { ...run, event: 'push' } });
   await postComment(push);
   assert.equal(push.calls.length, 0);
+});
+
+test('同工作流尚未结束也根据检查任务状态在当前 PR 评论', async () => {
+  const api = mockApi({ workflowRun: { ...run, conclusion: null, pull_requests: [] } });
+  api.context = {
+    ...api.context, eventName: 'pull_request', runId: run.id,
+    payload: { pull_request: { number: 42, head: { sha: run.head_sha } } },
+  };
+  await postComment(api);
+  const created = api.calls.find(([kind]) => kind === 'create')[1];
+  assert.equal(created.issue_number, 42);
+  assert.match(created.body, /PR 检查成功/);
+});
+
+test('同工作流测试失败会发布错误信息点，下载产物失败也不阻止评论', async () => {
+  const api = mockApi({ workflowRun: { ...run, conclusion: null }, jobs: jobsWith({ Tests: 'failure' }) });
+  api.context = {
+    ...api.context, eventName: 'pull_request', runId: run.id,
+    payload: { pull_request: { number: 42, head: { sha: run.head_sha } } },
+  };
+  await postComment(api);
+  const body = api.calls.find(([kind]) => kind === 'create')[1].body;
+  assert.match(body, /错误信息点/);
+  assert.match(body, /Tests.*❌ 失败/);
+  assert.match(body, /未产生可用摘要/);
+});
+
+test('workflow_run 收到同一结果时不重复评论，也不重复更新', async () => {
+  const first = mockApi();
+  await postComment(first);
+  const body = first.calls.find(([kind]) => kind === 'create')[1].body;
+  const fallback = mockApi({ comments: [{ id: 10, user: { login: 'github-actions[bot]' }, body }] });
+  await postComment(fallback);
+  assert.ok(!fallback.calls.some(([kind]) => ['create', 'update'].includes(kind)));
+});
+
+test('GitHub 拒绝评论写入时抛出错误，不静默成功', async () => {
+  const api = mockApi();
+  api.github.rest.issues.createComment = async () => { throw new Error('403 Resource not accessible by integration'); };
+  await assert.rejects(postComment(api), /403/);
 });

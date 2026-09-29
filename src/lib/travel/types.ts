@@ -2,12 +2,12 @@
  * 旅行数据集的结构定义。
  *
  * 设计原则：
- * 1. **一份行程 = 一个 .json 文件**，放在 src/content/travel/ 下，
+ * 1. **一份行程 = 一个 .json 文件**，放在 src/content/<栏目>/ 下，
  *    文件名（去掉 .json）就是路由上的 slug。丢进去即生效，无需注册。
  * 2. **meta 与正文分离**：meta 会被构建期抽成轻量索引供左侧列表搜索，
  *    正文 sections 只在点开该篇时才动态加载。所以 meta 里别写长文。
  * 3. **sections 是联合类型**：每个 section 的 type 对应模板里的一个模块，
- *    新增模块类型只需在这里加一支 + TripTemplate 里加一个 case。
+ *    新增模块类型需在这里加一支、HtmlTemplate 加一个 case，并同步内容校验。
  */
 
 /** 结论卡语气：key=关键 / good=推荐 / warn=注意 / bad=劝退 */
@@ -37,7 +37,7 @@ export type TripFilters = {
   [key: string]: unknown
 }
 
-/** 列表条目（构建期生成，见 build/travelIndexPlugin.ts） */
+/** 结构化文章的元数据（索引转换见 build/contentIndexPlugin.ts） */
 export type TripMeta = {
   slug: string
   title: string
@@ -52,6 +52,12 @@ export type TripMeta = {
   /** 更新日期 YYYY-MM-DD */
   updated: string
   filters: TripFilters
+  /**
+   * 可选：左侧列表的一级分组名。
+   * 同一栏目里 group 相同的文章会归到一个可折叠的分组标题下，不写则平铺在列表里。
+   * 分组名也参与列表搜索，所以搜「汽车」能一次带出整组。
+   */
+  group?: string
 }
 
 export type ConclusionItem = {
@@ -131,6 +137,8 @@ export type TripSection =
   | (SectionBase & { type: 'prose'; paragraphs: string[] })
 
 export type TripDataset = {
+  /** 由数据声明正文使用的模板，与栏目无关 */
+  displayType: 'html'
   /** 结构版本，将来做破坏性升级时用来兼容 */
   version: 1
   /** slug 不写在文件里，由文件名决定 */

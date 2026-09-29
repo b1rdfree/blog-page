@@ -1,0 +1,136 @@
+.trip-list {
+  display: flex;
+  flex-direction: column;
+  /* 撑满 .section-aside 剩余高度，让内部列表自己滚动 */
+  flex: 1;
+  min-height: 0;
+}
+
+/* 搜索框与筛选项固定在顶部，只有结果列表滚 */
+.trip-list .doc-list {
+  flex: 1;
+  min-height: 0;
+}
+
+.trip-search {
+  position: relative;
+  padding: 10px 11px;
+}
+
+.trip-search-input {
+  width: 100%;
+  padding: 8px 30px 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.trip-search-input::placeholder {
+  color: var(--ink-faint);
+}
+
+.trip-search-input:focus {
+  border-color: rgba(180, 155, 255, 0.55);
+  background: var(--line);
+}
+
+.trip-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.trip-search-clear {
+  position: absolute;
+  top: 5px;
+  right: 17px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.trip-search-clear:hover {
+  background: var(--trip-surface-hi, var(--wash));
+  color: var(--ink);
+}
+
+.trip-facets {
+  padding: 0 11px 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.trip-facet-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.trip-facet-label {
+  margin-right: 2px;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+}
+
+.trip-facet {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.trip-facet:hover {
+  background: var(--trip-surface-hi, var(--wash));
+}
+
+.trip-facet.is-active {
+  background: rgba(180, 155, 255, 0.2);
+  border-color: rgba(180, 155, 255, 0.45);
+  color: #ddd1ff;
+}
+
+.trip-count {
+  padding: 0 11px 8px;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+}
+
+.trip-empty {
+  padding: 0 11px 12px;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 13px;
+}
+
+.trip-item-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.trip-item-chip {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--trip-surface-hi, var(--wash));
+  color: var(--ink-faint);
+  font-size: 11px;
+}
+.trip-facet.is-active { color: var(--signal); border-color: rgba(121,226,237,.4); background: var(--signal-soft); }
+.trip-search-input:focus { border-color: var(--signal); }

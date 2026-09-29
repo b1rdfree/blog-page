@@ -1,4 +1,5 @@
 ---
+displayType: md
 title: Vite 项目部署到 GitHub Pages
 date: 2026-09-11
 order: 2
