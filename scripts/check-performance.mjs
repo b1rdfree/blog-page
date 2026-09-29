@@ -28,8 +28,9 @@ const cssBytes = sizeOf(css)
 assert(jsBytes <= 65000, `Initial JS exceeds 65 KB gzip: ${jsBytes} bytes`)
 assert(cssBytes <= 5000, `Initial CSS exceeds 5 KB gzip: ${cssBytes} bytes`)
 for (const file of js) {
-  assert(!/(?:MoltenMetal|background|markdown|anim)-/.test(file), `Deferred code became synchronous: ${file}`)
+  assert(!/(?:MoltenMetal|background|markdown|anim|HtmlTemplate|MarkdownTemplate)-/.test(file), `Deferred code became synchronous: ${file}`)
 }
 console.log(`Initial JS: ${(jsBytes / 1000).toFixed(2)} KB gzip (budget: 65 KB)`)
 console.log(`Initial CSS: ${(cssBytes / 1000).toFixed(2)} KB gzip (budget: 5 KB)`)
-console.log('Deferred background and Markdown remain outside the initial dependency graph.')
+assert(![...seen].some((key) => key.startsWith('src/content/')), 'Article bodies entered the initial dependency graph')
+console.log('Deferred background, templates and article bodies remain outside the initial dependency graph.')

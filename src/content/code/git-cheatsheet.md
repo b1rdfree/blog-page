@@ -1,4 +1,5 @@
 ---
+displayType: md
 title: Git 常用操作速查
 date: 2026-09-11
 order: 1

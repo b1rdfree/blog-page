@@ -3,7 +3,7 @@
  *
  * 新增一个栏目只需要两步：
  *   1. 在下面的数组里加一项（key 同时是路由地址和 content 目录名）
- *   2. 在 src/content/<key>/ 下放 .md 文件
+ *   2. 在 src/content/<key>/ 下放声明 displayType 的 .md 或 .json 文件
  * 路由、侧边列表、首页卡片都会自动出现，不需要改任何组件。
  */
 export type NavItem = {
@@ -17,12 +17,8 @@ export type NavItem = {
   badge?: string
   /** 首页插画风格；不配置时自动使用通用内容卡片，与渲染器独立。 */
   visual?: 'terminal' | 'landscape'
-  /**
-   * 栏目用哪套渲染器：
-   * - 缺省 / 'docs'：src/content/<key>/*.md，走 Markdown 文档阅读器
-   * - 'travel'：src/content/<key>/*.json 数据集，走可搜索列表 + 行程模板
-   */
-  renderer?: 'docs' | 'travel'
+  /** 列表筛选样式，与每篇文章的展示类型无关。 */
+  listStyle?: 'travel'
 }
 
 export const HOME_KEY = 'home'
@@ -44,7 +40,12 @@ export const navItems: NavItem[] = [
     visual: 'landscape',
     label: '旅游',
     desc: '行程方案、路线与实用信息',
-    renderer: 'travel',
+    listStyle: 'travel',
+  },
+  {
+    key: 'shopping',
+    label: '购物选择',
+    desc: '大宗消费的参数对照、方案比较与下单核验',
   },
   // 以后新增栏目，照着上面加就行，例如：
   // { key: 'smart-home', label: '智能家居', desc: 'Home Assistant 与设备接入' },

@@ -1,38 +1,13 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { getNavItem, sectionItems } from '../config/nav'
-import { allDocs, countDocs, getRecentDocs } from '../lib/docs/meta'
-import { getRecentTrips, travelMeta } from '../lib/travel/meta'
+import { allArticles, getRecentArticles, getSectionArticles } from '../lib/content/meta'
 import SpotlightCard from '../components/bits/SpotlightCard'
 
-/** 旅游栏目走数据集而非 markdown，篇数要分开统计 */
-function countOf(key: string): number {
-  return getNavItem(key)?.renderer === 'travel' ? travelMeta.length : countDocs(key)
-}
-
 export default function Home() {
-  // 文档与旅行数据集混在一起按日期倒序
-  const recent = useMemo(
-    () =>
-      [
-        ...getRecentDocs(6).map((doc) => ({
-          section: doc.section,
-          slug: doc.slug,
-          title: doc.title,
-          date: doc.date,
-        })),
-        ...getRecentTrips(),
-      ]
-        .sort((a, b) => (a.date < b.date ? 1 : -1))
-        .slice(0, 6),
-    [],
-  )
-
-  const totalCount = allDocs.length + travelMeta.length
-  const tagCount = new Set([
-    ...allDocs.flatMap((doc) => doc.tags),
-    ...travelMeta.flatMap((trip) => trip.tags),
-  ]).size
+  const recent = useMemo(() => getRecentArticles(), [])
+  const totalCount = allArticles.length
+  const tagCount = new Set(allArticles.flatMap((article) => article.tags)).size
 
   return (
     <div className="home">
@@ -83,7 +58,7 @@ export default function Home() {
             <SpotlightCard key={item.key} className={`channel-${item.visual ?? 'archive'}`}>
               <Link to={`/${item.key}`} className="section-card-link">
                 <span className="section-card-code" aria-hidden="true">{String(index + 1).padStart(2, '0')} / {item.key.toUpperCase()}</span>
-                <div className="section-card-head"><h3 className="section-card-title">{item.label}</h3><span className="section-card-count">{countOf(item.key)} 篇</span></div>
+                <div className="section-card-head"><h3 className="section-card-title">{item.label}</h3><span className="section-card-count">{getSectionArticles(item.key).length} 篇</span></div>
                 <p className="section-card-desc">{item.desc}</p>
                 <div className="channel-preview" aria-hidden="true">
                   {item.visual === 'landscape' ? <><svg viewBox="0 0 360 70" fill="none"><path d="m0 65 64-45 39 26 72-39 64 42 54-30 67 46" stroke="currentColor" /><path d="m0 68 82-29 43 20 70-34 45 33 68-21 52 31" stroke="currentColor" opacity=".35" /><path d="M48 48Q135 75 185 26T318 35" stroke="currentColor" strokeDasharray="3 5" /><circle cx="185" cy="26" r="4" fill="currentColor" /></svg><span>山川有迹，旅途有序。</span></> : item.visual === 'terminal' ? <><code><span>01</span> $ git switch -c new-ideas<br /><span>02</span> <b>✓</b> 从一个想法，到一次实现。</code><span className="channel-symbol">{'{ }'}</span></> : <><span>{item.label} · 持续记录</span><svg viewBox="0 0 360 70" fill="none"><path d="M180 14h140M155 30h165M190 46h130M165 62h155" stroke="currentColor" strokeWidth="2" /><circle cx="120" cy="35" r="22" stroke="currentColor" /></svg></>}

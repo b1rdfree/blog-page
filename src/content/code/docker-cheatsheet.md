@@ -1,4 +1,5 @@
 ---
+displayType: md
 title: Docker 常用命令
 date: 2026-09-10
 order: 3

@@ -1,3 +1,4 @@
+import './html.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion'
 import type {
@@ -262,7 +263,7 @@ function SectionBody({
   }
 }
 
-export default function TripTemplate({ dataset, resetKey }: Props) {
+export default function HtmlTemplate({ dataset, resetKey }: Props) {
   const { meta, sections } = dataset
   const [activeId, setActiveId] = useState<string>('')
   const bodyRef = useRef<HTMLDivElement>(null)

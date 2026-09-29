@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import type { TripMeta } from '../../lib/travel/types'
+import type { ArticleMeta } from '../../lib/content/types'
+import './list.css'
 
 type Props = {
   section: string
-  items: TripMeta[]
+  items: ArticleMeta[]
   activeSlug?: string
   /** hover / focus 时把数据集提前下载好，点开几乎不用等 */
   onPrefetch: (slug: string) => void
 }
 
 /** 参与搜索的所有文本；filters 里的维度也一并纳入，这样搜「成都」「3」都能命中 */
-function haystackOf(item: TripMeta): string {
+function haystackOf(item: ArticleMeta): string {
   const parts: string[] = [item.title, item.summary, ...item.chips, ...item.tags]
 
   for (const value of Object.values(item.filters)) {
@@ -22,7 +23,7 @@ function haystackOf(item: TripMeta): string {
   return parts.join(' ').toLowerCase()
 }
 
-function uniqueOf(items: TripMeta[], key: 'pace' | 'budget'): string[] {
+function uniqueOf(items: ArticleMeta[], key: 'pace' | 'budget'): string[] {
   const set = new Set<string>()
   for (const item of items) {
     const value = item.filters[key]
@@ -63,7 +64,7 @@ export default function TripList({ section, items, activeSlug, onPrefetch }: Pro
       <div className="doc-list-empty">
         <p>这个栏目还没有行程。</p>
         <p className="doc-list-empty-hint">
-          在 <code>src/content/{section}/</code> 下新建一个 .json 数据集即可自动出现。
+          在 <code>src/content/{section}/</code> 下新建一个 .md 或 .json 文件即可自动出现。
         </p>
       </div>
     )
@@ -154,7 +155,7 @@ export default function TripList({ section, items, activeSlug, onPrefetch }: Pro
                 </span>
               ) : null}
               <span className="doc-item-meta">
-                {item.updated ? <span>{item.updated}</span> : null}
+                {item.date ? <span>{item.date}</span> : null}
                 {item.tags.length > 0 ? (
                   <span className="doc-item-tags">{item.tags.join(' · ')}</span>
                 ) : null}
